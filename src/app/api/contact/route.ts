@@ -3,6 +3,56 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+function detectSpam(params: {
+  name: string;
+  email: string;
+  message: string;
+  honeypot1: string;
+  honeypot2: string;
+  formStartTime: number;
+  elapsedSeconds: number;
+}): { isSpam: boolean; reason?: string } {
+  const { name, email, message, honeypot1, honeypot2, formStartTime, elapsedSeconds } = params;
+
+  // 1. Honeypots: Invisible fields that only automated bots fill
+  if (honeypot1.trim() !== "" || honeypot2.trim() !== "") {
+    return { isSpam: true, reason: "honeypot_field_filled" };
+  }
+
+  // 2. Velocity check: Form submitted with no timer token or in less than 2.5 seconds
+  if (formStartTime === 0 || elapsedSeconds < 2.5) {
+    return { isSpam: true, reason: `automated_velocity_${elapsedSeconds.toFixed(1)}s` };
+  }
+
+  // 3. Cyrillic / non-Latin alphabet detection (standard bot spam vectors for UK businesses)
+  if (/[\u0400-\u04FF]/.test(name) || /[\u0400-\u04FF]/.test(message)) {
+    return { isSpam: true, reason: "cyrillic_characters" };
+  }
+
+  // 4. Random single-token gibberish string as message (e.g. "GsCJbkkrpikxzXGA")
+  const trimmedMsg = message.trim();
+  if (trimmedMsg.length >= 8 && !trimmedMsg.includes(" ") && !trimmedMsg.includes("\n")) {
+    const uppercaseCount = (trimmedMsg.match(/[A-Z]/g) || []).length;
+    if (uppercaseCount >= 3) {
+      return { isSpam: true, reason: "gibberish_mixedcase_token" };
+    }
+  }
+
+  // 5. Consonant cluster check (6+ consecutive consonants in message or name, e.g. "bkkrpikxz")
+  const consonantClusterRegex = /[bcdfghjklmnpqrstvwxyz]{6,}/i;
+  if (consonantClusterRegex.test(trimmedMsg) || consonantClusterRegex.test(name.replace(/\s+/g, ""))) {
+    return { isSpam: true, reason: "consonant_cluster_gibberish" };
+  }
+
+  // 6. Common spam solicitations
+  const spamKeywords = /\b(cryptocurrency|bitcoin|casino|viagra|cialis|poker|slot machine|backlink|guest post outreach)\b/i;
+  if (spamKeywords.test(message)) {
+    return { isSpam: true, reason: "spam_keyword" };
+  }
+
+  return { isSpam: false };
+}
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
@@ -15,8 +65,31 @@ export async function POST(request: Request) {
     const message = (formData.get("message") as string) || "No message provided";
     const formType = (formData.get("formType") as string) || "Contact Form";
 
+    const honeypot1 = (formData.get("website_hp") as string) || "";
+    const honeypot2 = (formData.get("company_fax") as string) || "";
+    const formStartTime = Number(formData.get("_formStartTime") || 0);
+    const now = Date.now();
+    const elapsedSeconds = formStartTime > 0 ? (now - formStartTime) / 1000 : 0;
+
     if (!email) {
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    }
+
+    // Run Anti-Spam Checks
+    const spamResult = detectSpam({
+      name,
+      email,
+      message,
+      honeypot1,
+      honeypot2,
+      formStartTime,
+      elapsedSeconds,
+    });
+
+    if (spamResult.isSpam) {
+      console.warn(`[Anti-Spam Filter] Blocked bot submission (${spamResult.reason}) from "${name}" <${email}>`);
+      // Return fake 200 OK so automated bots do not mutate their attack vector
+      return NextResponse.json({ success: true, message: "Inquiry received" });
     }
 
     // Process attachments
@@ -127,7 +200,7 @@ export async function POST(request: Request) {
                 <p style="margin: 4px 0 0 0; font-size: 14px; color: #444;">
                   Feel free to call our team directly:<br>
                   📞 <strong>Tel:</strong> <a href="tel:01707257575" style="color: #111; text-decoration: none;">01707 257 575</a><br>
-                  💬 <strong>WhatsApp:</strong> <a href="https://wa.me/447459367473" style="color: #25D366; text-decoration: none; font-weight: bold;">Chat with us on WhatsApp</a>
+                  💬 <strong>WhatsApp:</strong> <a href="https://wa.me/447821349370" style="color: #25D366; text-decoration: none; font-weight: bold;">Chat with us on WhatsApp</a>
                 </p>
               </div>
 

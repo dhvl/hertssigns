@@ -17,7 +17,7 @@ export function WhatsAppButton() {
     message = "Hi Herts Signs, I'd like to discuss logo and branding design.";
   }
 
-  const encodedUrl = `https://wa.me/447459367473/?text=${encodeURIComponent(message)}`;
+  const encodedUrl = `https://wa.me/447821349370/?text=${encodeURIComponent(message)}`;
 
   return (
     <a

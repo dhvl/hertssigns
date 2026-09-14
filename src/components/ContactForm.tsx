@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 
 export function ContactForm() {
   const [loading, setLoading] = useState(false);
@@ -8,9 +8,14 @@ export function ContactForm() {
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [formStartTime, setFormStartTime] = useState<number>(0);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    setFormStartTime(Date.now());
+  }, []);
 
   const formatSize = (bytes: number) => {
     if (bytes < 1024) return bytes + " B";
@@ -44,6 +49,7 @@ export function ContactForm() {
     setError(null);
 
     const formData = new FormData(e.currentTarget);
+    formData.append("_formStartTime", formStartTime.toString());
     
     // Append managed files
     formData.delete("attachments[]");
@@ -127,6 +133,37 @@ export function ContactForm() {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="contact-form" encType="multipart/form-data">
+      {/* Invisible Anti-Spam Honeypots */}
+      <div
+        style={{
+          position: "absolute",
+          left: "-9999px",
+          top: "-9999px",
+          width: "1px",
+          height: "1px",
+          overflow: "hidden",
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+        aria-hidden="true"
+      >
+        <label htmlFor="website_hp">Website (leave empty)</label>
+        <input
+          id="website_hp"
+          name="website_hp"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+        <label htmlFor="company_fax">Fax (leave empty)</label>
+        <input
+          id="company_fax"
+          name="company_fax"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+      </div>
       {error && (
         <div style={{
           background: "rgba(239, 68, 68, 0.15)",
