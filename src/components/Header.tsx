@@ -11,7 +11,13 @@ export function Header() {
     <header>
       <div className="wrap nav-row">
         <Link href="/" className="logo">
-          <img src="/img/logo.png" alt="Herts Signs Group" className="logo-img" />
+          <img
+            src="/img/logo.svg"
+            alt="Herts Signs — Hertfordshire Est. 1993"
+            width={198}
+            height={36}
+            className="logo-img"
+          />
         </Link>
 
         <nav>

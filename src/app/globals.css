@@ -114,8 +114,10 @@ header {
   height: 88px;
 }
 
-.logo img { height: 34px; }
-.logo-img { height: 30px; width: auto; }
+.logo { display: inline-flex; align-items: center; flex-shrink: 0; }
+.logo img { height: 36px; width: auto; }
+.logo-img { height: 36px; width: auto; }
+.logo img.footer-logo-img { height: 38px; width: auto; }
 .logo-text {
   font-family: var(--f-display);
   font-weight: 700;
@@ -125,7 +127,7 @@ header {
 
 nav ul {
   display: flex;
-  gap: 2.4rem;
+  gap: clamp(1.1rem, 2.2vw, 2.4rem);
   list-style: none;
   align-items: center;
 }
@@ -1231,6 +1233,12 @@ footer {
     font-size: 1.6rem;
     cursor: pointer;
   }
+  .logo img { height: 28px; }
+  .logo img.footer-logo-img { height: 32px; }
+}
+
+@media (max-width: 480px) {
+  .logo img { height: 24px; }
 }
 
 /* ---------- Misc ---------- */
